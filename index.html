@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hindi Typing Simple MVP - One File</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f5f7fa; color:#222; padding:20px; }
+  .card { background:white; padding:16px; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.1); margin-bottom:16px; }
+  #paragraph { font-size:22px; line-height:1.6; min-height:80px; }
+  #typingArea { width:100%; height:120px; font-size:20px; padding:8px; }
+  .stats { display:flex; gap:20px; font-size:14px; margin-top:8px; flex-wrap:wrap; }
+  .keyboard { display:flex; flex-wrap:wrap; gap:6px; padding:8px; background:#f7f9fc; border-radius:6px; }
+  .key { padding:8px 12px; border:1px solid #d9e1e8; border-radius:6px; background:white; }
+  .key.active { background:#2b6cb0; color:white; border-color:#2b6cb0; }
+  @media (max-width: 600px) {
+    #paragraph { font-size:20px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>PRACTICE PARAGRAPH</h2>
+    <div id="paragraph"></div>
+  </div>
+
+  <div class="card">
+    <h2>YOUR TYPING AREA</h2>
+    <textarea id="typingArea" placeholder="यहाँ टाइप करें..." spellcheck="false"></textarea>
+    <div class="stats" aria-label="Live stats">
+      <div class="stat">Time Left: <span id="timer">01:00</span></div>
+      <div class="stat">WPM: <span id="wpm">0</span></div>
+      <div class="stat">Accuracy: <span id="accuracy">100%</span></div>
+      <div class="stat">Errors: <span id="errors">0</span></div>
+      <div class="stat">Progress: <span id="progress">0%</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>KEYBOARD / NEXT KEY GUIDE</h2>
+    <div class="keyboard" id="keyboard"></div>
+  </div>
+
+  <script>
+    // Minimal viable data (demo)
+    const paragraphText = "मेरा विद्यालय मेरे जीवन का एक महत्वपूर्ण स्थान है। यहाँ मैं प्रतिदिन नई-नई बातें सीखता हूँ।";
+    // छोटा Kruti Dev mapping (demo हर char के लिए)
+    const krutiMap = {
+      'म':'e','े':'s','र':'j','ा':'k',' ':' ',
+      'व':'o','ि':'f','द':'n','य':';','ल':'y',
+      'ज':'t','ी':'h','न':'u','क':'d','ह':'g',
+      'त':'r','प':'i','।':'|'
+    };
+
+    // UI elements
+    const paraEl = document.getElementById('paragraph');
+    const ta = document.getElementById('typingArea');
+    const timerEl = document.getElementById('timer');
+    const wpmEl = document.getElementById('wpm');
+    const accEl = document.getElementById('accuracy');
+    const errEl = document.getElementById('errors');
+    const progEl = document.getElementById('progress');
+    const kbEl = document.getElementById('keyboard');
+
+    // State
+    let typed = '';
+    const durationSec = 60;
+    let timeLeft = durationSec;
+    let started = false;
+    let timer = null;
+
+    // Init helpers
+    function renderPara() {
+      let html = '';
+      for (let i = 0; i < paragraphText.length; i++) {
+        const ch = paragraphText[i];
+        const t = typed[i];
+        if (t == null) html += `<span>${ch}</span>`;
+        else if (t === ch) html += `<span style="color:green">${ch}</span>`;
+        else html += `<span style="color:red">${ch}</span>`;
+      }
+      paraEl.innerHTML = html;
+    }
+
+    function updateStats() {
+      const correct = [...typed].filter((c, i) => c === paragraphText[i]).length;
+      const accuracy = typed.length ? Math.round((correct / typed.length) * 100) : 100;
+      const progress = Math.min(100, Math.round((typed.length / paragraphText.length) * 100));
+      const minutes = (durationSec - timeLeft) / 60;
+      const wpm = minutes > 0 ? Math.round((correct / 5) / minutes) : 0;
+      wpmEl.textContent = wpm;
+      accEl.textContent = accuracy + '%';
+      errEl.textContent = Math.max(0, typed.length - correct);
+      progEl.textContent = progress + '%';
+      const m = Math.floor(timeLeft / 60);
+      const s = timeLeft % 60;
+      timerEl.textContent = m.toString().padStart(2,'0') + ':' + s.toString().padStart(2,'0');
+    }
+
+    function startTimer() {
+      if (timer) return;
+      timer = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0){
+          clearInterval(timer);
+          timer = null;
+          ta.disabled = true;
+        }
+        renderPara();
+        updateStats();
+      }, 1000);
+    }
+
+    // Keyboard UI (simple)
+    function buildKeyboardUI() {
+      const keys = ['म','े','र',' ', 'व','ि','द','य','ल','ज','ी','न','क','ह','त','प','।'];
+      kbEl.innerHTML = '';
+      keys.forEach(ch => {
+        const span = document.createElement('span');
+        span.className = 'key';
+        span.textContent = ch;
+        kbEl.appendChild(span);
+      });
+    }
+
+    // Events
+    ta.addEventListener('input', () => {
+      if (!started) {
+        started = true;
+        timeLeft = durationSec;
+        startTimer();
+      }
+      typed = ta.value;
+      renderPara();
+      updateStats();
+    });
+
+    // Init UI
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPara();
+      buildKeyboardUI();
+      updateStats();
+    });
+
+    // Initial render
+    renderPara();
+  </script>
+
+</body>
+</html>
